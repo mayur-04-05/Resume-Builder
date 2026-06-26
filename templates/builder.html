@@ -1,0 +1,459 @@
+{% extends "base.html" %}
+
+{% block title %}Editor - {{ resume.title }}{% endblock %}
+
+{% block head %}
+<!-- Custom css for the two-panel builder workspace -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/builder.css') }}">
+<!-- html2pdf for perfect pixel PDF export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+{% endblock %}
+
+{% block nav_elements %}
+<!-- Top Navbar Builder Options -->
+<div class="d-flex flex-wrap align-items-center ms-3 me-auto gap-2">
+    <!-- Template Selector -->
+    <div class="input-group input-group-sm" style="max-width: 200px;">
+        <span class="input-group-text bg-dark text-white border-0"><i class="fa-solid fa-layer-group"></i></span>
+        <select class="form-select border-0 bg-dark text-white" id="templateSelector">
+            <option value="classic" {% if resume.template == 'classic' %}selected{% endif %}>ATS Classic</option>
+            <option value="modern" {% if resume.template == 'modern' %}selected{% endif %}>Modern Theme</option>
+            <option value="minimal" {% if resume.template == 'minimal' %}selected{% endif %}>Minimal Theme</option>
+            <option value="professional" {% if resume.template == 'professional' %}selected{% endif %}>Professional</option>
+            <option value="creative" {% if resume.template == 'creative' %}selected{% endif %}>Creative</option>
+        </select>
+    </div>
+    
+    <!-- Undo / Redo -->
+    <div class="btn-group btn-group-sm">
+        <button class="btn btn-dark" id="btnUndo" title="Undo"><i class="fa-solid fa-rotate-left"></i></button>
+        <button class="btn btn-dark" id="btnRedo" title="Redo"><i class="fa-solid fa-rotate-right"></i></button>
+    </div>
+    
+    <!-- Auto-save state -->
+    <span class="text-white-50 small ms-2 d-none d-md-inline" id="saveStatus">
+        <i class="fa-solid fa-circle-check text-success-light me-1"></i> Saved to Cloud
+    </span>
+</div>
+
+<div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
+    <button class="btn btn-sm btn-dark text-white" id="btnDarkModeToggle" title="Toggle Editor Dark Mode">
+        <i class="fa-solid fa-moon"></i>
+    </button>
+    
+    <button class="btn btn-sm btn-success px-3" id="btnSaveNow">
+        <i class="fa-solid fa-cloud-arrow-up me-1"></i> Save
+    </button>
+    
+    <!-- Export Dropdowns -->
+    <div class="dropdown">
+        <button class="btn btn-sm btn-light dropdown-toggle" type="button" id="exportDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fa-solid fa-download me-1"></i> Download
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="exportDropdown">
+            <li>
+                <button class="dropdown-item py-2" id="btnDownloadPDF">
+                    <i class="fa-solid fa-file-pdf text-danger me-2"></i> Download PDF (Pixel Perfect)
+                </button>
+            </li>
+            <li>
+                <a class="dropdown-item py-2" href="{{ url_for('resume.download_pdf', resume_id=resume.id) }}">
+                    <i class="fa-solid fa-file-invoice text-secondary me-2"></i> Download PDF (Fallback)
+                </a>
+            </li>
+            <li>
+                <a class="dropdown-item py-2" href="{{ url_for('resume.download_docx', resume_id=resume.id) }}">
+                    <i class="fa-solid fa-file-word text-primary me-2"></i> Download DOCX
+                </a>
+            </li>
+        </ul>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<input type="hidden" id="resumeId" value="{{ resume.id }}">
+
+<div class="container-fluid p-0 builder-workspace">
+    <div class="row g-0 h-100">
+        
+        <!-- LEFT PANEL (35% width, scrollable editor) -->
+        <div class="col-lg-4 col-xl-4 editor-panel bg-white border-end h-100 d-flex flex-column">
+            
+            <!-- Progress / Score Header -->
+            <div class="p-3 border-bottom bg-light">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="small fw-bold">Completeness</span>
+                    <span class="badge bg-primary rounded-pill" id="completenessPercent">0%</span>
+                </div>
+                <div class="progress" style="height: 6px;">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" id="completenessProgressBar" role="progressbar" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <!-- Scrollable Forms Wrapper -->
+            <div class="flex-grow-1 overflow-y-auto p-3" id="editorFormContainer">
+                <div class="accordion accordion-flush" id="builderAccordion">
+                    
+                    <!-- 1. PERSONAL INFORMATION -->
+                    <div class="accordion-item border shadow-sm rounded mb-3">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapsePersonal">
+                                <i class="fa-solid fa-circle-user text-primary-maroon me-2"></i> Personal Information
+                            </button>
+                        </h2>
+                        <div id="collapsePersonal" class="accordion-collapse collapse show" data-bs-parent="#builderAccordion">
+                            <div class="accordion-body bg-white">
+                                <div class="d-flex align-items-center gap-3 mb-3">
+                                    <!-- Photo Cropper Container -->
+                                    <div class="avatar-upload-wrapper text-center">
+                                        <div class="avatar-preview rounded-circle shadow-sm border" id="avatarPreviewContainer" style="background-image: url('{{ resume.profile_pic or '/static/css/default-avatar.png' }}');">
+                                        </div>
+                                        <input type="file" id="profilePicInput" accept="image/*" class="d-none">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary mt-1 px-2 py-0" id="btnUploadTrigger">
+                                            <i class="fa-solid fa-camera"></i>
+                                        </button>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <div class="mb-2">
+                                            <label class="form-label small fw-bold">Full Name</label>
+                                            <input type="text" class="form-control form-control-sm state-bind" data-key="full_name" id="fieldFullName" placeholder="e.g. John Doe">
+                                        </div>
+                                        <div>
+                                            <label class="form-label small fw-bold">Professional Title</label>
+                                            <input type="text" class="form-control form-control-sm state-bind" data-key="professional_title" id="fieldTitle" placeholder="e.g. Senior Frontend Engineer">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-md-6 mb-2">
+                                        <label class="form-label small fw-bold">Email</label>
+                                        <input type="email" class="form-control form-control-sm state-bind" data-key="email" id="fieldEmail" placeholder="john@example.com">
+                                    </div>
+                                    <div class="col-md-6 mb-2">
+                                        <label class="form-label small fw-bold">Phone</label>
+                                        <input type="tel" class="form-control form-control-sm state-bind" data-key="phone" id="fieldPhone" placeholder="+1 (555) 019-2834">
+                                    </div>
+                                    <div class="col-md-6 mb-2">
+                                        <label class="form-label small fw-bold">Location</label>
+                                        <input type="text" class="form-control form-control-sm state-bind" data-key="location" id="fieldLocation" placeholder="San Francisco, CA">
+                                    </div>
+                                    <div class="col-md-6 mb-2">
+                                        <label class="form-label small fw-bold">Website</label>
+                                        <input type="url" class="form-control form-control-sm state-bind" data-key="website" id="fieldWebsite" placeholder="https://johndoe.dev">
+                                    </div>
+                                    <div class="col-md-4 mb-2">
+                                        <label class="form-label small fw-bold">LinkedIn</label>
+                                        <input type="text" class="form-control form-control-sm state-bind" data-key="linkedin" id="fieldLinkedIn" placeholder="linkedin.com/in/johndoe">
+                                    </div>
+                                    <div class="col-md-4 mb-2">
+                                        <label class="form-label small fw-bold">GitHub</label>
+                                        <input type="text" class="form-control form-control-sm state-bind" data-key="github" id="fieldGitHub" placeholder="github.com/johndoe">
+                                    </div>
+                                    <div class="col-md-4 mb-2">
+                                        <label class="form-label small fw-bold">Portfolio</label>
+                                        <input type="text" class="form-control form-control-sm state-bind" data-key="portfolio" id="fieldPortfolio" placeholder="portfolio.com">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. STYLE CUSTOMIZATION -->
+                    <div class="accordion-item border shadow-sm rounded mb-3">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseStyle">
+                                <i class="fa-solid fa-palette text-primary-maroon me-2"></i> Color & Font Styling
+                            </button>
+                        </h2>
+                        <div id="collapseStyle" class="accordion-collapse collapse" data-bs-parent="#builderAccordion">
+                            <div class="accordion-body bg-white">
+                                <div class="row g-2">
+                                    <div class="col-md-6 mb-2">
+                                        <label class="form-label small fw-bold">Primary Color</label>
+                                        <input type="color" class="form-control form-control-color w-100 state-bind" data-key="primary_color" id="fieldPrimaryColor" value="#7a1b30">
+                                    </div>
+                                    <div class="col-md-6 mb-2">
+                                        <label class="form-label small fw-bold">Font Family</label>
+                                        <select class="form-select form-select-sm state-bind" data-key="font_family" id="fieldFontFamily">
+                                            <option value="Inter">Inter (Sleek Sans)</option>
+                                            <option value="Poppins">Poppins (Modern)</option>
+                                            <option value="Roboto">Roboto (Clean)</option>
+                                            <option value="Times New Roman">Times New Roman (Classic Serif)</option>
+                                            <option value="Calibri">Calibri (Standard)</option>
+                                            <option value="Arial">Arial (Neutral)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 mb-2">
+                                        <label class="form-label small fw-bold">Line Spacing</label>
+                                        <input type="range" class="form-range state-bind" data-key="line_spacing" id="fieldLineSpacing" min="1.0" max="2.0" step="0.1" value="1.2">
+                                        <div class="text-center small mt-1" id="lineSpacingVal">1.2</div>
+                                    </div>
+                                    <div class="col-md-6 mb-2">
+                                        <label class="form-label small fw-bold">Margins</label>
+                                        <select class="form-select form-select-sm state-bind" data-key="margin" id="fieldMargin">
+                                            <option value="10mm">Compact (10mm)</option>
+                                            <option value="15mm">Normal (15mm)</option>
+                                            <option value="20mm">Wide (20mm)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. CAREER SUMMARY -->
+                    <div class="accordion-item border shadow-sm rounded mb-3">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSummary">
+                                <i class="fa-solid fa-align-left text-primary-maroon me-2"></i> Career Summary
+                            </button>
+                        </h2>
+                        <div id="collapseSummary" class="accordion-collapse collapse" data-bs-parent="#builderAccordion">
+                            <div class="accordion-body bg-white">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <label class="form-label small fw-bold mb-0">Professional Summary</label>
+                                    <button class="btn btn-sm btn-outline-primary py-0" id="btnAISummary" style="font-size: 0.75rem;">
+                                        <i class="fa-solid fa-robot me-1"></i> AI Generate
+                                    </button>
+                                </div>
+                                <textarea class="form-control state-bind" data-key="summary" id="fieldSummary" rows="4" placeholder="Briefly describe your career achievements, technical capabilities, and goals..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. EDUCATION -->
+                    <div class="accordion-item border shadow-sm rounded mb-3">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseEducation">
+                                <i class="fa-solid fa-graduation-cap text-primary-maroon me-2"></i> Education
+                            </button>
+                        </h2>
+                        <div id="collapseEducation" class="accordion-collapse collapse" data-bs-parent="#builderAccordion">
+                            <div class="accordion-body bg-white p-2">
+                                <div id="educationList" class="drag-container">
+                                    <!-- Dynamic education records go here -->
+                                </div>
+                                <div class="p-2 border-top">
+                                    <button class="btn btn-sm custom-btn-primary w-100" id="btnAddEducation">
+                                        <i class="fa-solid fa-plus-circle me-1"></i> Add Education
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5. EXPERIENCE -->
+                    <div class="accordion-item border shadow-sm rounded mb-3">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseExperience">
+                                <i class="fa-solid fa-briefcase text-primary-maroon me-2"></i> Work Experience
+                            </button>
+                        </h2>
+                        <div id="collapseExperience" class="accordion-collapse collapse" data-bs-parent="#builderAccordion">
+                            <div class="accordion-body bg-white p-2">
+                                <div id="experienceList" class="drag-container">
+                                    <!-- Dynamic work experience records go here -->
+                                </div>
+                                <div class="p-2 border-top">
+                                    <button class="btn btn-sm custom-btn-primary w-100" id="btnAddExperience">
+                                        <i class="fa-solid fa-plus-circle me-1"></i> Add Work Experience
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 6. PROJECTS -->
+                    <div class="accordion-item border shadow-sm rounded mb-3">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseProjects">
+                                <i class="fa-solid fa-code text-primary-maroon me-2"></i> Projects
+                            </button>
+                        </h2>
+                        <div id="collapseProjects" class="accordion-collapse collapse" data-bs-parent="#builderAccordion">
+                            <div class="accordion-body bg-white p-2">
+                                <div id="projectList" class="drag-container">
+                                    <!-- Dynamic project records go here -->
+                                </div>
+                                <div class="p-2 border-top">
+                                    <button class="btn btn-sm custom-btn-primary w-100" id="btnAddProject">
+                                        <i class="fa-solid fa-plus-circle me-1"></i> Add Project
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 7. SKILLS -->
+                    <div class="accordion-item border shadow-sm rounded mb-3">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSkills">
+                                <i class="fa-solid fa-gears text-primary-maroon me-2"></i> Skills
+                            </button>
+                        </h2>
+                        <div id="collapseSkills" class="accordion-collapse collapse" data-bs-parent="#builderAccordion">
+                            <div class="accordion-body bg-white p-2">
+                                <div class="d-flex justify-content-end p-2">
+                                    <button class="btn btn-sm btn-outline-primary" id="btnAISkills" style="font-size: 0.75rem;">
+                                        <i class="fa-solid fa-robot me-1"></i> Suggest AI Skills
+                                    </button>
+                                </div>
+                                <div id="skillsList" class="drag-container">
+                                    <!-- Dynamic skill groups go here -->
+                                </div>
+                                <div class="p-2 border-top">
+                                    <button class="btn btn-sm custom-btn-primary w-100" id="btnAddSkillGroup">
+                                        <i class="fa-solid fa-plus-circle me-1"></i> Add Skill Group
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 8. CERTIFICATIONS -->
+                    <div class="accordion-item border shadow-sm rounded mb-3">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseCertificates">
+                                <i class="fa-solid fa-certificate text-primary-maroon me-2"></i> Certifications
+                            </button>
+                        </h2>
+                        <div id="collapseCertificates" class="accordion-collapse collapse" data-bs-parent="#builderAccordion">
+                            <div class="accordion-body bg-white p-2">
+                                <div id="certificateList" class="drag-container">
+                                    <!-- Dynamic certificate entries go here -->
+                                </div>
+                                <div class="p-2 border-top">
+                                    <button class="btn btn-sm custom-btn-primary w-100" id="btnAddCertificate">
+                                        <i class="fa-solid fa-plus-circle me-1"></i> Add Certification
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 9. ACHIEVEMENTS -->
+                    <div class="accordion-item border shadow-sm rounded mb-3">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAchievements">
+                                <i class="fa-solid fa-trophy text-primary-maroon me-2"></i> Achievements
+                            </button>
+                        </h2>
+                        <div id="collapseAchievements" class="accordion-collapse collapse" data-bs-parent="#builderAccordion">
+                            <div class="accordion-body bg-white p-2">
+                                <div id="achievementList" class="drag-container">
+                                    <!-- Achievements list -->
+                                </div>
+                                <div class="p-2 border-top">
+                                    <button class="btn btn-sm custom-btn-primary w-100" id="btnAddAchievement">
+                                        <i class="fa-solid fa-plus-circle me-1"></i> Add Achievement
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 10. LANGUAGES -->
+                    <div class="accordion-item border shadow-sm rounded mb-3">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseLanguages">
+                                <i class="fa-solid fa-language text-primary-maroon me-2"></i> Languages
+                            </button>
+                        </h2>
+                        <div id="collapseLanguages" class="accordion-collapse collapse" data-bs-parent="#builderAccordion">
+                            <div class="accordion-body bg-white p-2">
+                                <div id="languageList" class="drag-container">
+                                    <!-- Languages list -->
+                                </div>
+                                <div class="p-2 border-top">
+                                    <button class="btn btn-sm custom-btn-primary w-100" id="btnAddLanguage">
+                                        <i class="fa-solid fa-plus-circle me-1"></i> Add Language
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 11. CUSTOM SECTIONS -->
+                    <div class="accordion-item border shadow-sm rounded mb-3">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseCustom">
+                                <i class="fa-solid fa-folder-plus text-primary-maroon me-2"></i> Custom Sections
+                            </button>
+                        </h2>
+                        <div id="collapseCustom" class="accordion-collapse collapse" data-bs-parent="#builderAccordion">
+                            <div class="accordion-body bg-white p-2">
+                                <div id="customSectionList" class="drag-container">
+                                    <!-- Custom section list -->
+                                </div>
+                                <div class="p-2 border-top">
+                                    <button class="btn btn-sm custom-btn-primary w-100" id="btnAddCustomSection">
+                                        <i class="fa-solid fa-plus-circle me-1"></i> Add Custom Section
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 12. ATS SCORES & KEYWORDS CHECKER -->
+                    <div class="accordion-item border shadow-sm rounded mb-3">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseATS">
+                                <i class="fa-solid fa-clipboard-check text-primary-maroon me-2"></i> ATS Score & Keyword Matcher
+                            </button>
+                        </h2>
+                        <div id="collapseATS" class="accordion-collapse collapse" data-bs-parent="#builderAccordion">
+                            <div class="accordion-body bg-white">
+                                <div class="text-center mb-3">
+                                    <h5 class="fw-bold mb-1">ATS Optimization Score</h5>
+                                    <div class="d-inline-flex align-items-center justify-content-center border border-3 rounded-circle shadow-sm" style="width: 80px; height: 80px; font-size: 1.5rem; font-weight: 700; color: var(--primary-maroon); border-color: var(--primary-maroon) !important;" id="atsScoreValue">
+                                        0
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold">Target Job Description</label>
+                                    <textarea class="form-control form-control-sm" id="targetJobDescription" rows="4" placeholder="Paste the target job details here to analyze matching keywords..."></textarea>
+                                </div>
+                                <button class="btn btn-sm btn-outline-secondary w-100" id="btnAnalyzeJob">
+                                    <i class="fa-solid fa-calculator me-1"></i> Run Match Checker
+                                </button>
+                                <div class="mt-3 small" id="atsAnalysisFeedback">
+                                    <!-- Keyword audit results will render here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+        
+        <!-- RIGHT PANEL (65% width, live preview block) -->
+        <div class="col-lg-8 col-xl-8 preview-panel d-flex flex-column h-100">
+            <!-- Scaling & View toolbar -->
+            <div class="preview-toolbar bg-light border-bottom p-2 d-flex align-items-center justify-content-between">
+                <span class="small fw-semibold text-muted"><i class="fa-solid fa-eye me-1"></i> Real-time Live Preview</span>
+                <div class="d-flex align-items-center gap-2">
+                    <button class="btn btn-sm btn-outline-secondary" id="btnScaleDown" title="Zoom Out"><i class="fa-solid fa-minus"></i></button>
+                    <span class="small" id="scalePercent">100%</span>
+                    <button class="btn btn-sm btn-outline-secondary" id="btnScaleUp" title="Zoom In"><i class="fa-solid fa-plus"></i></button>
+                </div>
+            </div>
+            
+            <!-- A4 Page Container Wrapper -->
+            <div class="flex-grow-1 overflow-both p-4 d-flex justify-content-center align-items-start" id="canvasWrapper" style="background-color: #525659;">
+                <!-- Target Document Node (Scaled via JS transform) -->
+                <div id="resumeCanvas" class="shadow-lg bg-white" style="width: 210mm; min-height: 297mm; transform-origin: top center; box-sizing: border-box;">
+                    <!-- Preview.js dynamic rendering node -->
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Javascript variables & workspace init controllers -->
+<script src="{{ url_for('static', filename='js/builder.js') }}"></script>
+{% endblock %}

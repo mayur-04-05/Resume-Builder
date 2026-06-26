@@ -1,0 +1,149 @@
+/* Global App Custom Styles */
+:root {
+    --primary-maroon: #7a1b30;
+    --primary-maroon-dark: #5c1222;
+    --primary-maroon-light: #9e2a44;
+    --bg-light: #f8f9fa;
+    --card-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+    --border-radius-sm: 8px;
+    --border-radius-md: 12px;
+    --border-radius-lg: 18px;
+    --font-sans: 'Inter', sans-serif;
+}
+
+body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-light);
+    color: #333333;
+    overflow-x: hidden;
+}
+
+/* Maroon Navigation Bar */
+.main-navbar {
+    background-color: var(--primary-maroon) !important;
+    border-bottom: 2px solid var(--primary-maroon-dark);
+}
+
+.main-navbar .navbar-brand {
+    font-size: 1.4rem;
+    letter-spacing: -0.02em;
+}
+
+.main-navbar .nav-link {
+    font-weight: 500;
+    transition: opacity 0.2s ease;
+}
+
+.main-navbar .nav-link:hover {
+    opacity: 0.9;
+}
+
+/* Dashboard Cards */
+.resume-card {
+    border: none;
+    border-radius: var(--border-radius-md);
+    box-shadow: var(--card-shadow);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    background-color: #ffffff;
+}
+
+.resume-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+.resume-card .card-body {
+    padding: 1.5rem;
+}
+
+.resume-icon-wrapper {
+    width: 60px;
+    height: 60px;
+    border-radius: var(--border-radius-sm);
+    background-color: rgba(122, 27, 48, 0.1);
+    color: var(--primary-maroon);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    margin-bottom: 1rem;
+}
+
+/* Cards & Components */
+.custom-card {
+    border: none;
+    border-radius: var(--border-radius-md);
+    box-shadow: var(--card-shadow);
+    background-color: #ffffff;
+}
+
+.custom-btn-primary {
+    background-color: var(--primary-maroon);
+    border-color: var(--primary-maroon);
+    color: #ffffff;
+    font-weight: 500;
+    border-radius: var(--border-radius-sm);
+    transition: all 0.2s ease;
+}
+
+.custom-btn-primary:hover {
+    background-color: var(--primary-maroon-dark);
+    border-color: var(--primary-maroon-dark);
+    color: #ffffff;
+}
+
+.custom-btn-outline {
+    border: 2px solid var(--primary-maroon);
+    color: var(--primary-maroon);
+    font-weight: 500;
+    border-radius: var(--border-radius-sm);
+    transition: all 0.2s ease;
+}
+
+.custom-btn-outline:hover {
+    background-color: var(--primary-maroon);
+    color: #ffffff;
+}
+
+/* Authentication Page Styles */
+.auth-container {
+    max-width: 450px;
+    margin: 5rem auto;
+}
+
+.auth-card {
+    border: none;
+    border-radius: var(--border-radius-lg);
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+}
+
+.auth-header {
+    background-color: var(--primary-maroon);
+    color: #ffffff;
+    text-align: center;
+    padding: 2.5rem 2rem;
+    border-top-left-radius: var(--border-radius-lg);
+    border-top-right-radius: var(--border-radius-lg);
+}
+
+.auth-body {
+    padding: 2.5rem;
+    background-color: #ffffff;
+    border-bottom-left-radius: var(--border-radius-lg);
+    border-bottom-right-radius: var(--border-radius-lg);
+}
+
+.form-control:focus {
+    border-color: var(--primary-maroon-light);
+    box-shadow: 0 0 0 0.25rem rgba(122, 27, 48, 0.25);
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.3s ease-out forwards;
+}
