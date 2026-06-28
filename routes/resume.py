@@ -365,6 +365,11 @@ def download_docx(resume_id):
     if resume.linkedin: contacts.append("LinkedIn: " + resume.linkedin)
     if resume.github: contacts.append("GitHub: " + resume.github)
     
+    if resume.portfolio:
+        portfolio_links = [l.strip() for l in resume.portfolio.replace('\r', '\n').replace('\n', ',').replace(';', ',').split(',') if l.strip()]
+        for link in portfolio_links:
+            contacts.append(link)
+            
     contact_p.add_run("  |  ".join(contacts))
     
     doc.add_paragraph("=" * 60)
@@ -547,10 +552,22 @@ def download_pdf(resume_id):
     if resume.email: contacts.append(resume.email)
     if resume.phone: contacts.append(resume.phone)
     if resume.location: contacts.append(resume.location)
-    if resume.website: contacts.append(resume.website)
-    if resume.linkedin: contacts.append("LinkedIn: " + resume.linkedin)
-    if resume.github: contacts.append("GitHub: " + resume.github)
+    if resume.website:
+        href = resume.website if resume.website.startswith(('http://', 'https://')) else 'https://' + resume.website
+        contacts.append(f'<a href="{href}"><font color="blue">Portfolio</font></a>')
+    if resume.linkedin:
+        href = resume.linkedin if resume.linkedin.startswith(('http://', 'https://')) else 'https://' + resume.linkedin
+        contacts.append(f'<a href="{href}"><font color="blue">LinkedIn</font></a>')
+    if resume.github:
+        href = resume.github if resume.github.startswith(('http://', 'https://')) else 'https://' + resume.github
+        contacts.append(f'<a href="{href}"><font color="blue">GitHub</font></a>')
     
+    if resume.portfolio:
+        portfolio_links = [l.strip() for l in resume.portfolio.replace('\r', '\n').replace('\n', ',').replace(';', ',').split(',') if l.strip()]
+        for link in portfolio_links:
+            href = link if link.startswith(('http://', 'https://')) else 'https://' + link
+            contacts.append(f'<a href="{href}"><font color="blue">Portfolio</font></a>')
+            
     story.append(Paragraph(" | ".join(contacts), contact_style))
     story.append(Spacer(1, 10))
     

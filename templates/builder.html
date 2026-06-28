@@ -4,7 +4,7 @@
 
 {% block head %}
 <!-- Custom css for the two-panel builder workspace -->
-<link rel="stylesheet" href="{{ url_for('static', filename='css/builder.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/builder.css') }}?v=1.2">
 <!-- html2pdf for perfect pixel PDF export -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 {% endblock %}
@@ -151,8 +151,8 @@
                                         <input type="text" class="form-control form-control-sm state-bind" data-key="github" id="fieldGitHub" placeholder="github.com/johndoe">
                                     </div>
                                     <div class="col-md-4 mb-2">
-                                        <label class="form-label small fw-bold">Portfolio</label>
-                                        <input type="text" class="form-control form-control-sm state-bind" data-key="portfolio" id="fieldPortfolio" placeholder="portfolio.com">
+                                        <label class="form-label small fw-bold">Portfolio Links</label>
+                                        <textarea class="form-control form-control-sm state-bind" data-key="portfolio" id="fieldPortfolio" rows="1" style="min-height: 31px; resize: vertical;" placeholder="e.g., website.com, or one per line..."></textarea>
                                     </div>
                                 </div>
                             </div>
@@ -455,5 +455,5 @@
 
 {% block scripts %}
 <!-- Javascript variables & workspace init controllers -->
-<script src="{{ url_for('static', filename='js/builder.js') }}"></script>
+<script src="{{ url_for('static', filename='js/builder.js') }}?v=1.2"></script>
 {% endblock %}

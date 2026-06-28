@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_user, logout_user, login_required, current_user
 from extensions import db
 from models import User
+from forms import RegisterForm, LoginForm, ForgotPasswordForm
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -11,28 +12,21 @@ def register():
         return redirect(url_for('dashboard.index'))
     
     if request.method == 'POST':
-        username = request.form.get('username', '').strip()
-        email = request.form.get('email', '').strip()
-        password = request.form.get('password')
-        confirm_password = request.form.get('confirm_password')
-        
-        if not username or not email or not password:
-            flash('All fields are required.', 'danger')
-            return redirect(url_for('auth.register'))
-            
-        if password != confirm_password:
-            flash('Passwords do not match.', 'danger')
+        form = RegisterForm(request.form)
+        if not form.validate():
+            for error in form.errors:
+                flash(error, 'danger')
             return redirect(url_for('auth.register'))
             
         # Check if username or email already exists
-        existing_user = User.query.filter((User.username == username) | (User.email == email)).first()
+        existing_user = User.query.filter((User.username == form.username) | (User.email == form.email)).first()
         if existing_user:
             flash('Username or Email already registered.', 'danger')
             return redirect(url_for('auth.register'))
             
         # Create new user
-        new_user = User(username=username, email=email)
-        new_user.set_password(password)
+        new_user = User(username=form.username, email=form.email)
+        new_user.set_password(form.password)
         
         db.session.add(new_user)
         db.session.commit()
@@ -48,11 +42,14 @@ def login():
         return redirect(url_for('dashboard.index'))
         
     if request.method == 'POST':
-        email = request.form.get('email', '').strip()
-        password = request.form.get('password')
+        form = LoginForm(request.form)
+        if not form.validate():
+            for error in form.errors:
+                flash(error, 'danger')
+            return redirect(url_for('auth.login'))
         
-        user = User.query.filter_by(email=email).first()
-        if user and user.check_password(password):
+        user = User.query.filter_by(email=form.email).first()
+        if user and user.check_password(form.password):
             login_user(user, remember=True)
             flash('Logged in successfully!', 'success')
             return redirect(url_for('dashboard.index'))
@@ -65,21 +62,15 @@ def login():
 @auth_bp.route('/forgot-password', methods=['GET', 'POST'])
 def forgot_password():
     if request.method == 'POST':
-        email = request.form.get('email', '').strip()
-        new_password = request.form.get('new_password')
-        confirm_password = request.form.get('confirm_password')
-        
-        if not email or not new_password or not confirm_password:
-            flash('All fields are required.', 'danger')
+        form = ForgotPasswordForm(request.form)
+        if not form.validate():
+            for error in form.errors:
+                flash(error, 'danger')
             return redirect(url_for('auth.forgot_password'))
             
-        if new_password != confirm_password:
-            flash('Passwords do not match.', 'danger')
-            return redirect(url_for('auth.forgot_password'))
-            
-        user = User.query.filter_by(email=email).first()
+        user = User.query.filter_by(email=form.email).first()
         if user:
-            user.set_password(new_password)
+            user.set_password(form.new_password)
             db.session.commit()
             flash('Password reset successful! You can now log in.', 'success')
             return redirect(url_for('auth.login'))
@@ -95,3 +86,4 @@ def logout():
     logout_user()
     flash('Logged out successfully.', 'info')
     return redirect(url_for('auth.login'))
+

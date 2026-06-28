@@ -848,9 +848,16 @@ function getContactBarHTML() {
     if (resumeData.email) contacts.push(`<span><i class="fa-solid fa-envelope"></i><a href="mailto:${resumeData.email}" style="color: inherit; text-decoration: none;">${resumeData.email}</a></span>`);
     if (resumeData.phone) contacts.push(`<span><i class="fa-solid fa-phone"></i><a href="tel:${resumeData.phone}" style="color: inherit; text-decoration: none;">${resumeData.phone}</a></span>`);
     if (resumeData.location) contacts.push(`<span><i class="fa-solid fa-location-dot"></i>${resumeData.location}</span>`);
-    if (resumeData.website) contacts.push(`<span><i class="fa-solid fa-globe"></i><a href="${formatHref(resumeData.website)}" target="_blank" style="color: inherit; text-decoration: none;">${resumeData.website.replace(/^https?:\/\//, '')}</a></span>`);
-    if (resumeData.linkedin) contacts.push(`<span><i class="fa-brands fa-linkedin"></i><a href="${formatHref(resumeData.linkedin)}" target="_blank" style="color: inherit; text-decoration: none;">${resumeData.linkedin.replace(/^https?:\/\/(www\.)?linkedin\.com\/in\//, '')}</a></span>`);
-    if (resumeData.github) contacts.push(`<span><i class="fa-brands fa-github"></i><a href="${formatHref(resumeData.github)}" target="_blank" style="color: inherit; text-decoration: none;">${resumeData.github.replace(/^https?:\/\/(www\.)?github\.com\//, '')}</a></span>`);
+    if (resumeData.website) contacts.push(`<span><i class="fa-solid fa-globe"></i><a href="${formatHref(resumeData.website)}" target="_blank" style="color: inherit; text-decoration: none;">Portfolio</a></span>`);
+    if (resumeData.linkedin) contacts.push(`<span><i class="fa-brands fa-linkedin"></i><a href="${formatHref(resumeData.linkedin)}" target="_blank" style="color: inherit; text-decoration: none;">LinkedIn</a></span>`);
+    if (resumeData.github) contacts.push(`<span><i class="fa-brands fa-github"></i><a href="${formatHref(resumeData.github)}" target="_blank" style="color: inherit; text-decoration: none;">GitHub</a></span>`);
+    
+    if (resumeData.portfolio) {
+        let links = resumeData.portfolio.split(/[,\n\r;]+/).map(l => l.trim()).filter(l => l.length > 0);
+        links.forEach(link => {
+            contacts.push(`<span><i class="fa-solid fa-briefcase"></i><a href="${formatHref(link)}" target="_blank" style="color: inherit; text-decoration: none;">Portfolio</a></span>`);
+        });
+    }
     
     if (contacts.length === 0) return "";
     return `<div class="resume-contact-bar text-center">${contacts.join(' | ')}</div>`;
@@ -983,9 +990,12 @@ function renderModernTemplate() {
             ${resumeData.email ? `<div class="sidebar-contact-item"><i class="fa-solid fa-envelope"></i><a href="mailto:${resumeData.email}" style="color: inherit; text-decoration: none;">${resumeData.email}</a></div>` : ''}
             ${resumeData.phone ? `<div class="sidebar-contact-item"><i class="fa-solid fa-phone"></i><a href="tel:${resumeData.phone}" style="color: inherit; text-decoration: none;">${resumeData.phone}</a></div>` : ''}
             ${resumeData.location ? `<div class="sidebar-contact-item"><i class="fa-solid fa-location-dot"></i>${resumeData.location}</div>` : ''}
-            ${resumeData.website ? `<div class="sidebar-contact-item"><i class="fa-solid fa-globe"></i><a href="${formatHref(resumeData.website)}" target="_blank" style="color: inherit; text-decoration: none;">${resumeData.website.replace(/^https?:\/\//, '')}</a></div>` : ''}
-            ${resumeData.linkedin ? `<div class="sidebar-contact-item"><i class="fa-brands fa-linkedin"></i><a href="${formatHref(resumeData.linkedin)}" target="_blank" style="color: inherit; text-decoration: none;">${resumeData.linkedin.replace(/^https?:\/\/(www\.)?linkedin\.com\/in\//, '')}</a></div>` : ''}
-            ${resumeData.github ? `<div class="sidebar-contact-item"><i class="fa-brands fa-github"></i><a href="${formatHref(resumeData.github)}" target="_blank" style="color: inherit; text-decoration: none;">${resumeData.github.replace(/^https?:\/\/(www\.)?github\.com\//, '')}</a></div>` : ''}
+            ${resumeData.website ? `<div class="sidebar-contact-item"><i class="fa-solid fa-globe"></i><a href="${formatHref(resumeData.website)}" target="_blank" style="color: inherit; text-decoration: none;">Portfolio</a></div>` : ''}
+            ${resumeData.linkedin ? `<div class="sidebar-contact-item"><i class="fa-brands fa-linkedin"></i><a href="${formatHref(resumeData.linkedin)}" target="_blank" style="color: inherit; text-decoration: none;">LinkedIn</a></div>` : ''}
+            ${resumeData.github ? `<div class="sidebar-contact-item"><i class="fa-brands fa-github"></i><a href="${formatHref(resumeData.github)}" target="_blank" style="color: inherit; text-decoration: none;">GitHub</a></div>` : ''}
+            ${resumeData.portfolio ? resumeData.portfolio.split(/[,\n\r;]+/).map(l => l.trim()).filter(l => l.length > 0).map(link => `
+                <div class="sidebar-contact-item"><i class="fa-solid fa-briefcase"></i><a href="${formatHref(link)}" target="_blank" style="color: inherit; text-decoration: none;">Portfolio</a></div>
+            `).join('') : ''}
             
             ${resumeData.skills.length > 0 ? `
                 <div class="sidebar-section-title">Skills</div>
@@ -1099,7 +1109,12 @@ function renderMinimalTemplate() {
                     ${resumeData.email ? `<span><a href="mailto:${resumeData.email}" style="color: inherit; text-decoration: none;">${resumeData.email}</a></span>` : ''}
                     ${resumeData.phone ? `<span>• <a href="tel:${resumeData.phone}" style="color: inherit; text-decoration: none;">${resumeData.phone}</a></span>` : ''}
                     ${resumeData.location ? `<span>• ${resumeData.location}</span>` : ''}
-                    ${resumeData.website ? `<span>• <a href="${formatHref(resumeData.website)}" target="_blank" style="color: inherit; text-decoration: none;">${resumeData.website.replace(/^https?:\/\//, '')}</a></span>` : ''}
+                    ${resumeData.website ? `<span>• <a href="${formatHref(resumeData.website)}" target="_blank" style="color: inherit; text-decoration: none;">Portfolio</a></span>` : ''}
+                    ${resumeData.linkedin ? `<span>• <a href="${formatHref(resumeData.linkedin)}" target="_blank" style="color: inherit; text-decoration: none;">LinkedIn</a></span>` : ''}
+                    ${resumeData.github ? `<span>• <a href="${formatHref(resumeData.github)}" target="_blank" style="color: inherit; text-decoration: none;">GitHub</a></span>` : ''}
+                    ${resumeData.portfolio ? resumeData.portfolio.split(/[,\n\r;]+/).map(l => l.trim()).filter(l => l.length > 0).map(link => `
+                        <span>• <a href="${formatHref(link)}" target="_blank" style="color: inherit; text-decoration: none;">Portfolio</a></span>
+                    `).join('') : ''}
                 </div>
             </div>
             
@@ -1170,7 +1185,12 @@ function renderProfessionalTemplate() {
                     ${resumeData.email ? `<span><i class="fa-solid fa-envelope"></i> <a href="mailto:${resumeData.email}" style="color: inherit; text-decoration: none;">${resumeData.email}</a></span>` : ''}
                     ${resumeData.phone ? `<span><i class="fa-solid fa-phone"></i> <a href="tel:${resumeData.phone}" style="color: inherit; text-decoration: none;">${resumeData.phone}</a></span>` : ''}
                     ${resumeData.location ? `<span><i class="fa-solid fa-location-dot"></i> ${resumeData.location}</span>` : ''}
-                    ${resumeData.website ? `<span><i class="fa-solid fa-globe"></i> <a href="${formatHref(resumeData.website)}" target="_blank" style="color: inherit; text-decoration: none;">${resumeData.website.replace(/^https?:\/\//, '')}</a></span>` : ''}
+                    ${resumeData.website ? `<span><i class="fa-solid fa-globe"></i> <a href="${formatHref(resumeData.website)}" target="_blank" style="color: inherit; text-decoration: none;">Portfolio</a></span>` : ''}
+                    ${resumeData.linkedin ? `<span><i class="fa-brands fa-linkedin"></i> <a href="${formatHref(resumeData.linkedin)}" target="_blank" style="color: inherit; text-decoration: none;">LinkedIn</a></span>` : ''}
+                    ${resumeData.github ? `<span><i class="fa-brands fa-github"></i> <a href="${formatHref(resumeData.github)}" target="_blank" style="color: inherit; text-decoration: none;">GitHub</a></span>` : ''}
+                    ${resumeData.portfolio ? resumeData.portfolio.split(/[,\n\r;]+/).map(l => l.trim()).filter(l => l.length > 0).map(link => `
+                        <span><i class="fa-solid fa-briefcase"></i> <a href="${formatHref(link)}" target="_blank" style="color: inherit; text-decoration: none;">Portfolio</a></span>
+                    `).join('') : ''}
                 </div>
             </div>
             
@@ -1236,6 +1256,12 @@ function renderCreativeTemplate() {
                     <div class="small text-muted mt-2">
                         ${resumeData.email ? `<span class="me-2"><i class="fa-solid fa-envelope"></i> <a href="mailto:${resumeData.email}" style="color: inherit; text-decoration: none;">${resumeData.email}</a></span>` : ''}
                         ${resumeData.phone ? `<span class="me-2"><i class="fa-solid fa-phone"></i> <a href="tel:${resumeData.phone}" style="color: inherit; text-decoration: none;">${resumeData.phone}</a></span>` : ''}
+                        ${resumeData.website ? `<span class="me-2"><i class="fa-solid fa-globe"></i> <a href="${formatHref(resumeData.website)}" target="_blank" style="color: inherit; text-decoration: none;">Portfolio</a></span>` : ''}
+                        ${resumeData.linkedin ? `<span class="me-2"><i class="fa-brands fa-linkedin"></i> <a href="${formatHref(resumeData.linkedin)}" target="_blank" style="color: inherit; text-decoration: none;">LinkedIn</a></span>` : ''}
+                        ${resumeData.github ? `<span class="me-2"><i class="fa-brands fa-github"></i> <a href="${formatHref(resumeData.github)}" target="_blank" style="color: inherit; text-decoration: none;">GitHub</a></span>` : ''}
+                        ${resumeData.portfolio ? resumeData.portfolio.split(/[,\n\r;]+/).map(l => l.trim()).filter(l => l.length > 0).map(link => `
+                            <span class="me-2"><i class="fa-solid fa-briefcase"></i> <a href="${formatHref(link)}" target="_blank" style="color: inherit; text-decoration: none;">Portfolio</a></span>
+                        `).join('') : ''}
                     </div>
                 </div>
             </div>
